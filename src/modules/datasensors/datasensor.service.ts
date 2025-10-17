@@ -87,7 +87,6 @@ export class DataSensorService implements OnModuleInit {
         ];
       }
     }
-    console.log(filter)
     const [data, totalElements] = await this.dataSource
       .getRepository(DataSensor)
       .findAndCount({

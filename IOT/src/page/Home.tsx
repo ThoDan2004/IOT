@@ -39,6 +39,11 @@ export default function Home() {
     air_conditioner: false,
     led: false,
   });
+  const [loading, setLoading] = useState<DeviceState>({
+    fan: false,
+    air_conditioner: false,
+    led: false,
+  });
   const io = SocketIOConfiguration;
 
   const getStatusColor = (type: string, value: number) => {
@@ -66,12 +71,12 @@ export default function Home() {
   const latest = data.length
     ? data[data.length - 1]
     : {
-        temperature: 0,
-        humidity: 0,
-        brightness: 0,
-        id: 0,
-        timestamp: '',
-      };
+      temperature: 0,
+      humidity: 0,
+      brightness: 0,
+      id: 0,
+      timestamp: '',
+    };
 
   // Animation inline
   const keyframes = `
@@ -286,20 +291,35 @@ export default function Home() {
                   <span>{device.name}</span>
                 </div>
                 <Switch
+                  loading={loading[device.key as "fan" | "led" | "air_conditioner"] as boolean}
                   checked={deviceState[device.key as keyof DeviceState]}
-                  onChange={(checked) => {
-                    fetch(
-                      `http://localhost:3000/api/v1/datahistories/${device.key}/${checked ? 'ON' : 'OFF'}`,
-                      {
-                        method: 'POST',
-                      },
-                    ).then((response) => {
-                      if (!response.ok) return;
+                  onChange={async (checked) => {
+                    try {
+                      setLoading((prev) => ({
+                        ...prev,
+                        [device.key]: !prev[device.key as "fan" | "led" | "air_conditioner"] as boolean,
+                      }));
+                      const response = await fetch(
+                        `http://localhost:3000/api/v1/datahistories/${device.key}/${checked ? 'ON' : 'OFF'}`,
+                        {
+                          method: 'POST',
+                        },
+                      );
+                      if (!response.ok) throw new Error();
                       setDeviceState((prev) => ({
                         ...prev,
                         [device.key]: checked,
                       }));
-                    });
+                      setLoading((prev) => ({
+                        ...prev,
+                        [device.key]: !prev[device.key as "fan" | "led" | "air_conditioner"] as boolean,
+                      }));
+                    } catch (err) {
+                      setLoading((prev) => ({
+                        ...prev,
+                        [device.key]: !prev[device.key as "fan" | "led" | "air_conditioner"] as boolean,
+                      }));
+                    }
                   }}
                 />
               </div>
